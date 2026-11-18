@@ -55,6 +55,7 @@ namespace Stackmaster
         {
             var player = Player.m_localPlayer;
             if (!_storageHealthy || player == null || container == null || container.GetType() != typeof(Container) ||
+                GravestoneGuard.IsGravestone(container) ||
                 NetworkViewField == null || !EnsureLoaded(player) || !ContainerDiscovery.CheckAccess(player, container))
             {
                 return;

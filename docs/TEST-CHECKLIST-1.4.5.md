@@ -1,6 +1,6 @@
-# Stackmaster 1.4.5 gravestone sort exclusion live test checklist
+# Stackmaster 1.4.5 gravestone exclusion live test checklist
 
-Local test candidate only. It is not release-approved. It adds one product rule on top of 1.4.4: a player gravestone (tombstone) is never sorted — not on open, not on close, not after a Quick Stack deposit, and it shows no auto-sort toggle. Ordinary chests are unchanged.
+Local test candidate only. It is not release-approved. It adds one product rule on top of 1.4.4: a player gravestone (tombstone) is never sorted and never used as storage — not on open, not on close, not after a Quick Stack deposit, never as a deposit destination, and never as build/craft stock. It shows no auto-sort toggle. Ordinary chests are unchanged.
 
 ## Setup
 
@@ -19,10 +19,18 @@ Local test candidate only. It is not release-approved. It adds one product rule 
 - [ ] Open an ordinary chest with unsorted contents. **Expected:** it still auto-sorts on open exactly as before, and the "Auto-sort chest" toggle is still there.
 - [ ] With your (now empty) tombstone still standing in the same base, Alt+E while looking at an ordinary chest to deposit a few items that do **not** match anything in the tombstone (for example wood into the wood chest). **Expected:** deposits land in the ordinary chest as usual. Open the tombstone afterward and confirm its stacks are in the same order and quantities as before — it was never re-sorted after the deposit.
 
+## Deposit blocking: the tombstone never receives items
+
+- [ ] With the tombstone open, press Alt+E. **Expected:** a top-left message says gravestones are never used as storage, and nothing moves anywhere — your carried items stay put.
+- [ ] With the tombstone closed, look at it and press Alt+E. **Expected:** the same message, and nothing moves.
+- [ ] Put a few stone in the tombstone's way: carry stone while the tombstone holds stone, then Alt+E while looking at an ordinary chest that also holds stone. **Expected:** the stone goes to the ordinary chest (or stays carried if no ordinary chest matches) — never into the tombstone. Open the tombstone afterward and confirm its stone stack is unchanged.
+- [ ] Optional: with the tombstone holding the only stone in the base, try to build something that needs stone. **Expected:** the build reports the stone as missing (or too far), and the tombstone's stone is untouched — it is not counted as build stock.
+
 ## Evidence to return
 
 - Complete `BepInEx/LogOutput.log` covering the sequence.
 - Whether the tombstone order stayed exactly as-died through open, close, and the nearby Quick Stack, and whether the toggle was absent.
+- Whether Alt+E targeting the tombstone showed the gravestone message and moved nothing, and whether deposits matching the tombstone's contents went elsewhere.
 - Whether the ordinary chest still sorted normally.
 
 ## Rollback

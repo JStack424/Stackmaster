@@ -17,6 +17,7 @@ internal static class Program
             ChestSortRejectsUnsafeIdentityAndStoredValues,
             GravestonePrefabNameNeverSorts,
             GravestoneComponentNeverSorts,
+            GravestoneIsNeverStorage,
             OrdinaryChestPrefabsMaySort,
             ReservationStripMovesByExactRequestedOffset,
             ReservationStripMovesUpInScreenSpaceFromVersion133,
@@ -48,6 +49,8 @@ internal static class Program
             DepositMovesOnlyStackableItemsFromMixedInventory,
             NonStackableDepositExclusionPreservesStackableReplenishment,
             DepositFillsEveryPartialStackBeforeCreatingAStack,
+            DepositFillingAStackCompletelyStillCreatesTheRemainderStack,
+            ScreenshotStoneDepositReachesEmptySlot,
             DepositLeavesUnmatchedOverflowInPlayerInventory,
             DepositRoutesTargetThenNearestWithStableTies,
             ReplenishmentUsesTargetThenNearest,
@@ -292,6 +295,15 @@ internal static class Program
     {
         True(!GravestoneSortPolicy.MaySortContainer("Chest", true), "TombStone component alone blocks sorting");
         True(!GravestoneSortPolicy.MaySortContainer(null, true), "component blocks sorting even without a prefab name");
+    }
+
+    private static void GravestoneIsNeverStorage()
+    {
+        True(!GravestoneSortPolicy.MayUseAsStorage("TombStone", false), "gravestone prefab is never storage");
+        True(!GravestoneSortPolicy.MayUseAsStorage("Chest", true), "TombStone component alone blocks storage use");
+        True(!GravestoneSortPolicy.MayUseAsStorage(null, true), "component blocks storage use even without a prefab name");
+        True(GravestoneSortPolicy.MayUseAsStorage("Chest", false), "ordinary chest may be storage");
+        True(GravestoneSortPolicy.MayUseAsStorage(null, false), "missing prefab name fails open for ordinary containers");
     }
 
     private static void OrdinaryChestPrefabsMaySort()
@@ -846,6 +858,47 @@ internal static class Program
         Equal(20, plan.DepositedUnits, "deposited units");
         Equal(0, plan.LeftBehindUnits, "left behind units");
         Valid(PlanValidator.ValidateTransferConservation(player, new[] { near, target }, plan));
+    }
+
+    private static void DepositFillingAStackCompletelyStillCreatesTheRemainderStack()
+    {
+        var player = Player(8,
+            Item("player-stone-a", "stone", "Stone", 50, 50, 0),
+            Item("player-stone-b", "stone", "Stone", 10, 50, 1));
+        var target = Chest("target", 0, true, 24, Item("target-stone", "stone", "Stone", 40, 50, 0));
+
+        var plan = new StorageTransferPlanner().Plan(player, new[] { target });
+        Equal(3, plan.Steps.Count, "fill then remainder step count");
+        Step(plan.Steps[0], TransferKind.Deposit, "target", 0, 10);
+        Step(plan.Steps[1], TransferKind.Deposit, "target", 1, 40);
+        Step(plan.Steps[2], TransferKind.Deposit, "target", 1, 10);
+        Equal(60, plan.DepositedUnits, "all units deposited");
+        Equal(0, plan.LeftBehindUnits, "no remainder left behind");
+        Valid(PlanValidator.ValidateTransferConservation(player, new[] { target }, plan));
+    }
+
+    private static void ScreenshotStoneDepositReachesEmptySlot()
+    {
+        var player = Player(32,
+            Item("player-wood", "wood", "Wood", 12, 50, 3),
+            Item("player-arrows", "arrow", "Poison Arrow", 39, 100, 5, protectedSlot: true, target: 50),
+            Item("player-eyescream", "eyescream", "Eyescream", 5, 10, 6, protectedSlot: true, target: 6),
+            Item("player-stone", "stone", "Stone", 5, 50, 10));
+        var target = Chest("target", 0, true, 24, Item("chest-stone", "stone", "Stone", 50, 50, 0));
+        var arrowChest = Chest("arrows", 2, false, 24, Item("chest-arrows", "arrow", "Poison Arrow", 20, 100, 0));
+        var eyescreamChest = Chest("eyescream", 3, false, 24, Item("chest-eyescream", "eyescream", "Eyescream", 10, 10, 0));
+        var woodChest = Chest("wood", 4, false, 24, Item("chest-wood", "wood", "Wood", 30, 50, 0));
+
+        var plan = new StorageTransferPlanner().Plan(player, new[] { target, arrowChest, eyescreamChest, woodChest });
+        Equal(4, plan.Steps.Count, "screenshot scenario step count");
+        ReplenishmentStep(plan.Steps[0], "arrows", 11);
+        ReplenishmentStep(plan.Steps[1], "eyescream", 1);
+        Step(plan.Steps[2], TransferKind.Deposit, "wood", 0, 12);
+        Step(plan.Steps[3], TransferKind.Deposit, "target", 1, 5);
+        Equal(17, plan.DepositedUnits, "deposited units");
+        Equal(12, plan.ReplenishedUnits, "replenished units");
+        Equal(0, plan.LeftBehindUnits, "no remainder left behind");
+        Valid(PlanValidator.ValidateTransferConservation(player, new[] { target, arrowChest, eyescreamChest, woodChest }, plan));
     }
 
     private static void DepositLeavesUnmatchedOverflowInPlayerInventory()

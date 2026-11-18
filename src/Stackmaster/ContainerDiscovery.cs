@@ -208,8 +208,9 @@ namespace Stackmaster
 
             // The explicit target is the user's requested action surface. Inspect it before
             // object discovery and outside the nearby-search budget so a busy scene can never
-            // cause a valid targeted container to be omitted.
-            if (target != null && scope.Contains(target.transform.position))
+            // cause a valid targeted container to be omitted. A gravestone is never storage,
+            // so it is never inspected as a target either.
+            if (target != null && !GravestoneGuard.IsGravestone(target) && scope.Contains(target.transform.position))
             {
                 handles.Add(Inspect(player, target, catalog, targetDistance, true, targetDiagnostic, resourceReadOnly));
             }
@@ -217,7 +218,7 @@ namespace Stackmaster
             var totalStopwatch = Stopwatch.StartNew();
             var objectScanStopwatch = Stopwatch.StartNew();
             var nearby = UnityEngine.Object.FindObjectsByType<Container>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-                .Where(container => container != null && container != target)
+                .Where(container => container != null && container != target && !GravestoneGuard.IsGravestone(container))
                 .Select(container => new
                 {
                     Container = container,

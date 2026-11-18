@@ -245,6 +245,13 @@ namespace Stackmaster
                     catalog,
                     pruneUnresolvedProtection: true);
                 var scope = StorageScopeProvider.Resolve(player);
+                if (target != null && GravestoneGuard.IsGravestone(target))
+                {
+                    RuntimeContext.Plugin.Log.LogWarning("Quick Stack rejected: target is a gravestone.");
+                    RuntimeContext.ShowTopLeft("Stackmaster: gravestones are never used as storage.");
+                    _actionRunning = false;
+                    return;
+                }
                 var discovery = ContainerDiscovery.Discover(
                     player,
                     target,
