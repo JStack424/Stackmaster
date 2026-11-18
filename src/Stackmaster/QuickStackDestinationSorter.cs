@@ -49,6 +49,11 @@ namespace Stackmaster
 
                 string preferenceKey;
                 bool enabled;
+                if (GravestoneGuard.IsGravestone(handle.Container))
+                {
+                    continue;
+                }
+
                 if (!ChestSortPreferences.TryGet(handle.Container, out preferenceKey, out enabled) || !enabled)
                 {
                     continue;

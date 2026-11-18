@@ -251,6 +251,11 @@ namespace Stackmaster
             }
 
             _chestToggleAnchor.SetActive(false);
+            if (GravestoneGuard.IsGravestone(container))
+            {
+                return;
+            }
+
             string key;
             bool enabled;
             if (!ChestSortPreferences.TryGet(container, out key, out enabled))
@@ -713,7 +718,8 @@ namespace Stackmaster
 
             string preferenceKey;
             bool chestAutoSortEnabled;
-            if (container != null && container.GetType() == typeof(Container) && container.IsOwner() &&
+            if (container != null && !GravestoneGuard.IsGravestone(container) &&
+                container.GetType() == typeof(Container) && container.IsOwner() &&
                 container.GetInventory() != null &&
                 ChestSortPreferences.TryGet(container, out preferenceKey, out chestAutoSortEnabled) &&
                 chestAutoSortEnabled)
@@ -738,7 +744,8 @@ namespace Stackmaster
                 var container = _boundChest;
                 string preferenceKey;
                 bool enabled;
-                if (container == null || container.GetType() != typeof(Container) || !container.IsOwner() ||
+                if (container == null || GravestoneGuard.IsGravestone(container) ||
+                    container.GetType() != typeof(Container) || !container.IsOwner() ||
                     container.GetInventory() == null ||
                     !ChestSortPreferences.TryGet(container, out preferenceKey, out enabled) || !enabled)
                 {

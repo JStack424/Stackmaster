@@ -15,6 +15,9 @@ internal static class Program
             ChestSortDefaultsToEnabled,
             ChestSortKeyScopesPlayerWorldAndChest,
             ChestSortRejectsUnsafeIdentityAndStoredValues,
+            GravestonePrefabNameNeverSorts,
+            GravestoneComponentNeverSorts,
+            OrdinaryChestPrefabsMaySort,
             ReservationStripMovesByExactRequestedOffset,
             ReservationStripMovesUpInScreenSpaceFromVersion133,
             ReservationCardRemovalLabelsTransitionPerOneCount,
@@ -276,6 +279,28 @@ internal static class Program
         True(enabled, "missing preference defaults to enabled");
         True(ChestSortPreferencePolicy.TryInterpretStoredValue(true, 0, out enabled), "disabled preference is valid");
         True(!enabled, "stored zero disables only the keyed chest");
+    }
+
+    private static void GravestonePrefabNameNeverSorts()
+    {
+        True(GravestoneSortPolicy.IsGravestonePrefabName("TombStone"), "TombStone prefab is a gravestone");
+        True(!GravestoneSortPolicy.MaySortContainer("TombStone", false), "gravestone prefab never sorts");
+        True(!GravestoneSortPolicy.MaySortContainer("TombStone", true), "gravestone prefab with component never sorts");
+    }
+
+    private static void GravestoneComponentNeverSorts()
+    {
+        True(!GravestoneSortPolicy.MaySortContainer("Chest", true), "TombStone component alone blocks sorting");
+        True(!GravestoneSortPolicy.MaySortContainer(null, true), "component blocks sorting even without a prefab name");
+    }
+
+    private static void OrdinaryChestPrefabsMaySort()
+    {
+        True(GravestoneSortPolicy.MaySortContainer("Chest", false), "ordinary chest may sort");
+        True(GravestoneSortPolicy.MaySortContainer(null, false), "missing prefab name fails open for ordinary containers");
+        True(GravestoneSortPolicy.MaySortContainer(string.Empty, false), "blank prefab name fails open for ordinary containers");
+        True(GravestoneSortPolicy.MaySortContainer("tombstone", false), "prefab matching is exact, not case-insensitive");
+        True(GravestoneSortPolicy.MaySortContainer("TombStone ", false), "prefab matching is exact, not trimmed");
     }
 
     private static void ChestSortKeyScopesPlayerWorldAndChest()
