@@ -696,7 +696,10 @@ namespace Stackmaster
             }
         }
 
-        internal static void SortOpenedInventories(Container container)
+        // Chests sort only on close (SortClosingChest). Sorting on open gave the player
+        // no chance to uncheck the per-chest auto-sort toggle for chests they want left
+        // alone, so opening a chest never reorders it anymore.
+        internal static void SortPlayerInventoryOnOpen()
         {
             if (_sortedThisOpen)
             {
@@ -713,20 +716,6 @@ namespace Stackmaster
                     !SortExecutor.Sort(player.GetInventory(), true, player, protection, out failure))
                 {
                     RuntimeContext.Plugin.Log.LogWarning("Player auto-sort skipped safely: " + failure);
-                }
-            }
-
-            string preferenceKey;
-            bool chestAutoSortEnabled;
-            if (container != null && !GravestoneGuard.IsGravestone(container) &&
-                container.GetType() == typeof(Container) && container.IsOwner() &&
-                container.GetInventory() != null &&
-                ChestSortPreferences.TryGet(container, out preferenceKey, out chestAutoSortEnabled) &&
-                chestAutoSortEnabled)
-            {
-                if (!SortExecutor.Sort(container.GetInventory(), false, null, null, out failure))
-                {
-                    RuntimeContext.Plugin.Log.LogWarning("Opened-container auto-sort skipped safely: " + failure);
                 }
             }
         }
@@ -1174,7 +1163,7 @@ namespace Stackmaster
             InventoryIntegration.BindPlayerInventory(Player.m_localPlayer);
             RememberedChestDestinations.ObserveDirect(container);
             InventoryIntegration.BindChestToggle(container);
-            InventoryIntegration.SortOpenedInventories(container);
+            InventoryIntegration.SortPlayerInventoryOnOpen();
             InventoryIntegration.RequestProtectionOverlayRefresh();
             InventoryIntegration.RequestExpeditionRefresh();
         }

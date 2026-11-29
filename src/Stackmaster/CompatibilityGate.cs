@@ -163,7 +163,9 @@ namespace Stackmaster
             RequireField(failures, typeof(InventoryGui), "m_variantDialog");
             RequireField(failures, typeof(Hud), "m_requirementItems");
             RuntimeContractValidator.RequireField(failures, typeof(Hud), "m_hoverName", typeof(TMPro.TextMeshProUGUI), false);
-            RequireField(failures, typeof(KeyHints), "m_buildMenuHintsKB");
+            // Valheim 1.0.21 exposes per-device build-menu hint arrays; 1.0.31 replaced
+            // them with a single hint group. Either shape satisfies the Quick Grab hint.
+            RequireAnyField(failures, typeof(KeyHints), "m_buildMenuHintsKB", "m_buildUIHints");
             RequireField(failures, typeof(Container), "m_nview");
             RequireField(failures, typeof(Container), "m_wagon");
             RequireField(failures, typeof(ZDO), "m_uid");
@@ -277,6 +279,11 @@ namespace Stackmaster
         private static void RequireField(ICollection<string> failures, Type type, string name)
         {
             RuntimeContractValidator.RequireField(failures, type, name);
+        }
+
+        private static void RequireAnyField(ICollection<string> failures, Type type, params string[] names)
+        {
+            RuntimeContractValidator.RequireAnyField(failures, type, names);
         }
     }
 }

@@ -1,5 +1,21 @@
 {
-  "runtime_label": "Valheim 1.0.14 / Steam build 25364309",
+  "alternate_sets": [
+    {
+      "files": {
+        "0Harmony.dll": "1a21cc03424fc82c3dd1346905d16494536b9595ae4162228d99fb7c285c1031",
+        "BepInEx.dll": "f09821b2a7b990c6f50c5ef23229635303ce675374b70edc6f5a9b960cb818e3",
+        "Unity.TextMeshPro.dll": "fcd5a8db8841996c3a2f99a78f74a84c320e628b0c9bccdba9ba028884ee6b1e",
+        "UnityEngine.CoreModule.dll": "53e50056d6df649839e9681818059d7b6a494814eb1aa61299a5de8e3b317a9b",
+        "UnityEngine.InputLegacyModule.dll": "4b6e50c4ddee68dc40e0536db1a7b2f329fd0f8495f3feb7588024b7525d7131",
+        "UnityEngine.UI.dll": "dcfd49d9013066f4cd0a6d9221e5042c04cfba99546be3dae90eed52288740c3",
+        "UnityEngine.dll": "50adcf6ab4d5078ce68cad9709a807a3fd303e5cad7f3c0dbb87932eb35f8d24",
+        "assembly_guiutils.dll": "3250e9c723141a34d39c4f70d74718b247345ac4eeda7887577b3a608ec15001",
+        "assembly_utils.dll": "f87ba0a137ebb04b52254358626cf6c5c57126487f60dbd2d417fd78458c2a34",
+        "assembly_valheim.dll": "148a498217238e7a3cb7ae06cbca087bce79b82338204dde63777d9ce6adcd1b"
+      },
+      "runtime_label": "Valheim 1.0.31 / Unity 6000.0.85f2"
+    }
+  ],
   "files": {
     "0Harmony.dll": "1a21cc03424fc82c3dd1346905d16494536b9595ae4162228d99fb7c285c1031",
     "BepInEx.dll": "f09821b2a7b990c6f50c5ef23229635303ce675374b70edc6f5a9b960cb818e3",
@@ -11,5 +27,6 @@
     "assembly_guiutils.dll": "5966a7ca268fb30c8cd625181e9cb26ee0deac0332a2504eaa6c220f66d23939",
     "assembly_utils.dll": "5d26cbdcb430acd41af26fb6efda0b6b291a89f6fb6934c503abb896bd51da40",
     "assembly_valheim.dll": "e5af0669755ed3b098f71b4dd0753f8a997761b99bca1e8dac3d5ca4c706a0be"
-  }
+  },
+  "runtime_label": "Valheim 1.0.14 / Steam build 25364309"
 }

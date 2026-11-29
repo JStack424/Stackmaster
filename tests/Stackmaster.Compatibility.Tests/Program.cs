@@ -132,10 +132,14 @@ namespace Stackmaster.Compatibility.Tests
                 ("Inventory", "m_onChanged"), ("Inventory", "m_inventory"),
                 ("Player", "m_customData"), ("Player", "m_noPlacementCost"),
                 ("Piece", "m_name"), ("Piece", "m_icon"),
-                ("KeyHints", "m_buildMenuHintsKB"), ("KeyHints", "m_buildMenuHintsGP"),
                 ("ItemDrop", "m_itemData")
             };
             foreach (var field in fields) contract.Field(field.Type, field.Name);
+            // Valheim 1.0.21 exposes per-device build-menu hint arrays; 1.0.31 replaced
+            // them with a single hint group. Either shape satisfies the Quick Grab hint.
+            contract.FieldAny("KeyHints",
+                ("m_buildMenuHintsKB", "UnityEngine.GameObject[]"),
+                ("m_buildUIHints", "UnityEngine.GameObject"));
             contract.Field("Hud", "m_hoverName", "TMPro.TextMeshProUGUI", FieldAttributes.Public);
             contract.Field("BuildUi", "m_tabContainer", "UnityEngine.RectTransform", 0);
             contract.NestedField("ItemDrop", "ItemData", "m_shared", "SharedData", FieldAttributes.Public);
@@ -153,10 +157,23 @@ namespace Stackmaster.Compatibility.Tests
             contract.MethodCalls(
                 "KeyHints", "Update", "System.Void", Array.Empty<string>(),
                 "KeyHints", "UpdateHints", "System.Void", Array.Empty<string>());
-            contract.MethodReadsFieldByName(
-                "KeyHints", "UpdateHints", Array.Empty<string>(), "KeyHints", "m_buildMenuHintsKB");
-            contract.MethodReadsFieldByName(
-                "KeyHints", "UpdateHints", Array.Empty<string>(), "KeyHints", "m_buildMenuHintsGP");
+            // Valheim 1.0.21 reads the per-device hint arrays from UpdateHints; 1.0.31
+            // routes the build menu through DisableAllExcept(m_buildUIHints) instead.
+            if (contract.HasField("KeyHints", "m_buildUIHints"))
+            {
+                contract.MethodReadsFieldByName(
+                    "KeyHints", "UpdateHints", Array.Empty<string>(), "KeyHints", "m_buildUIHints");
+                contract.MethodCalls(
+                    "KeyHints", "UpdateHints", "System.Void", Array.Empty<string>(),
+                    "KeyHints", "DisableAllExcept", "System.Void", new[] { "UnityEngine.GameObject" });
+            }
+            else
+            {
+                contract.MethodReadsFieldByName(
+                    "KeyHints", "UpdateHints", Array.Empty<string>(), "KeyHints", "m_buildMenuHintsKB");
+                contract.MethodReadsFieldByName(
+                    "KeyHints", "UpdateHints", Array.Empty<string>(), "KeyHints", "m_buildMenuHintsGP");
+            }
             contract.MethodCalls(
                 "BuildUi", "OnSelectPiece", "System.Void", new[] { "Piece" },
                 "Player", "SetSelectedPiece", "System.Boolean", new[] { "Piece" });
@@ -561,6 +578,31 @@ namespace Stackmaster.Compatibility.Tests
                     throw new InvalidOperationException(typeName + "." + fieldName + " field contract mismatch: " + matches.Length);
                 _passed++;
                 Console.WriteLine("PASS field " + typeName + "." + fieldName);
+            }
+
+            internal bool HasField(string typeName, string fieldName)
+            {
+                var type = FindTopLevel(typeName);
+                return type.GetFields()
+                    .Any(handle => _reader.GetString(_reader.GetFieldDefinition(handle).Name) == fieldName);
+            }
+
+            internal void FieldAny(string typeName, params (string Name, string FieldType)[] alternatives)
+            {
+                var type = FindTopLevel(typeName);
+                foreach (var alternative in alternatives)
+                {
+                    var matches = type.GetFields()
+                        .Select(handle => _reader.GetFieldDefinition(handle))
+                        .Where(field => _reader.GetString(field.Name) == alternative.Name &&
+                                        field.DecodeSignature(_provider, null) == alternative.FieldType)
+                        .ToArray();
+                    if (matches.Length != 1) continue;
+                    _passed++;
+                    Console.WriteLine("PASS field " + typeName + "." + alternative.Name + " (either shape)");
+                    return;
+                }
+                throw new InvalidOperationException(typeName + " build-hint field contract mismatch: 0");
             }
 
             internal void Method(string typeName, string methodName, string returnType, string[] parameters, MethodAttributes required)

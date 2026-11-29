@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using HarmonyLib;
 using TMPro;
@@ -35,6 +36,42 @@ namespace Stackmaster
         private static KeyHints _failedOwner;
         private static GameObject _hint;
         private static string _lastShortcutText;
+
+        // Valheim 1.0.21 exposes the build-menu hints as per-device GameObject arrays;
+        // 1.0.31 replaced them with a single hint group GameObject. The fields are
+        // resolved through reflection so the same build runs on both shapes.
+        private enum BuildHintShape
+        {
+            None,
+            KeyboardArray,
+            UiGroup
+        }
+
+        private static readonly FieldInfo BuildMenuHintsKBField = AccessTools.Field(typeof(KeyHints), "m_buildMenuHintsKB");
+        private static readonly FieldInfo BuildUIHintsField = AccessTools.Field(typeof(KeyHints), "m_buildUIHints");
+        private static BuildHintShape? _resolvedShape;
+
+        private static BuildHintShape ResolveShape()
+        {
+            if (_resolvedShape.HasValue) return _resolvedShape.Value;
+
+            BuildHintShape shape;
+            if (BuildMenuHintsKBField != null && BuildMenuHintsKBField.FieldType == typeof(GameObject[]))
+            {
+                shape = BuildHintShape.KeyboardArray;
+            }
+            else if (BuildUIHintsField != null && BuildUIHintsField.FieldType == typeof(GameObject))
+            {
+                shape = BuildHintShape.UiGroup;
+            }
+            else
+            {
+                shape = BuildHintShape.None;
+            }
+
+            _resolvedShape = shape;
+            return shape;
+        }
 
         internal static void Update(KeyHints owner)
         {
@@ -77,12 +114,33 @@ namespace Stackmaster
             {
                 if (_owner != null)
                 {
-                    var current = _owner.m_buildMenuHintsKB ?? Array.Empty<GameObject>();
-                    _owner.m_buildMenuHintsKB = current
-                        .Where(item => item == null ||
-                                       (!ReferenceEquals(item, _hint) &&
-                                        !string.Equals(item.name, ObjectName, StringComparison.Ordinal)))
-                        .ToArray();
+                    if (ResolveShape() == BuildHintShape.KeyboardArray && BuildMenuHintsKBField != null)
+                    {
+                        var current = (GameObject[])BuildMenuHintsKBField.GetValue(_owner) ?? Array.Empty<GameObject>();
+                        BuildMenuHintsKBField.SetValue(_owner, current
+                            .Where(item => item == null ||
+                                           (!ReferenceEquals(item, _hint) &&
+                                            !string.Equals(item.name, ObjectName, StringComparison.Ordinal)))
+                            .ToArray());
+                    }
+                    else if (ResolveShape() == BuildHintShape.UiGroup && BuildUIHintsField != null)
+                    {
+                        // The hint is a child of the group, so destroying it removes it;
+                        // only stale same-named siblings need destroying here.
+                        var group = (GameObject)BuildUIHintsField.GetValue(_owner);
+                        if (group != null)
+                        {
+                            for (var index = group.transform.childCount - 1; index >= 0; index--)
+                            {
+                                var child = group.transform.GetChild(index).gameObject;
+                                if (child != null && !ReferenceEquals(child, _hint) &&
+                                    string.Equals(child.name, ObjectName, StringComparison.Ordinal))
+                                {
+                                    Object.Destroy(child);
+                                }
+                            }
+                        }
+                    }
                 }
                 if (_hint != null)
                 {
@@ -101,17 +159,63 @@ namespace Stackmaster
         private static void Attach(KeyHints owner)
         {
             Detach();
-            var current = owner.m_buildMenuHintsKB ?? Array.Empty<GameObject>();
-            var staleHints = current
-                .Where(item => item != null && string.Equals(item.name, ObjectName, StringComparison.Ordinal))
-                .ToArray();
-            var vanillaAndThirdPartyHints = current
-                .Where(item => item == null || !string.Equals(item.name, ObjectName, StringComparison.Ordinal))
-                .ToArray();
-            var template = vanillaAndThirdPartyHints.FirstOrDefault(item => item != null);
+            var shape = ResolveShape();
+            if (shape == BuildHintShape.None)
+            {
+                RuntimeContext.Plugin?.Log.LogWarning(
+                    "Quick Grab Materials hint was skipped because Valheim exposed no build-menu hint template.");
+                _failedOwner = owner;
+                return;
+            }
+
+            GameObject[] vanillaAndThirdPartyHints;
+            GameObject[] staleHints;
+            GameObject template;
+            if (shape == BuildHintShape.KeyboardArray)
+            {
+                var current = BuildMenuHintsKBField == null
+                    ? Array.Empty<GameObject>()
+                    : (GameObject[])BuildMenuHintsKBField.GetValue(owner) ?? Array.Empty<GameObject>();
+                staleHints = current
+                    .Where(item => item != null && string.Equals(item.name, ObjectName, StringComparison.Ordinal))
+                    .ToArray();
+                vanillaAndThirdPartyHints = current
+                    .Where(item => item == null || !string.Equals(item.name, ObjectName, StringComparison.Ordinal))
+                    .ToArray();
+                template = vanillaAndThirdPartyHints.FirstOrDefault(item => item != null);
+            }
+            else
+            {
+                var group = BuildUIHintsField == null ? null : (GameObject)BuildUIHintsField.GetValue(owner);
+                if (group == null)
+                {
+                    RuntimeContext.Plugin?.Log.LogWarning(
+                        "Quick Grab Materials hint was skipped because Valheim exposed no build-menu hint group.");
+                    _failedOwner = owner;
+                    return;
+                }
+
+                var children = new List<GameObject>();
+                for (var index = 0; index < group.transform.childCount; index++)
+                {
+                    var child = group.transform.GetChild(index).gameObject;
+                    if (child != null) children.Add(child);
+                }
+                staleHints = children
+                    .Where(item => string.Equals(item.name, ObjectName, StringComparison.Ordinal))
+                    .ToArray();
+                vanillaAndThirdPartyHints = children
+                    .Where(item => !string.Equals(item.name, ObjectName, StringComparison.Ordinal))
+                    .ToArray();
+                template = vanillaAndThirdPartyHints.FirstOrDefault(item => item != null);
+            }
+
             if (template == null)
             {
-                owner.m_buildMenuHintsKB = vanillaAndThirdPartyHints;
+                if (shape == BuildHintShape.KeyboardArray && BuildMenuHintsKBField != null)
+                {
+                    BuildMenuHintsKBField.SetValue(owner, vanillaAndThirdPartyHints);
+                }
                 foreach (var staleHint in staleHints)
                 {
                     Object.Destroy(staleHint);
@@ -129,7 +233,10 @@ namespace Stackmaster
             hint.transform.SetAsLastSibling();
             hint.SetActive(false);
 
-            owner.m_buildMenuHintsKB = vanillaAndThirdPartyHints.Concat(new[] { hint }).ToArray();
+            if (shape == BuildHintShape.KeyboardArray && BuildMenuHintsKBField != null)
+            {
+                BuildMenuHintsKBField.SetValue(owner, vanillaAndThirdPartyHints.Concat(new[] { hint }).ToArray());
+            }
             foreach (var staleHint in staleHints)
             {
                 Object.Destroy(staleHint);

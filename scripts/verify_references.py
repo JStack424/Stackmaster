@@ -17,19 +17,30 @@ def main() -> int:
     directory = Path(sys.argv[1]).expanduser().resolve()
     required = [line.strip() for line in REQUIRED.read_text().splitlines() if line.strip()]
     data = json.loads(FINGERPRINTS.read_text())
-    expected = data["files"]
-    if sorted(required) != sorted(expected):
-        raise RuntimeError("required-references.txt and reference-fingerprints.json disagree")
-    for name in required:
+    sets = [(data["runtime_label"], data["files"])]
+    for alternate in data.get("alternate_sets", []):
+        sets.append((alternate["runtime_label"], alternate["files"]))
+    for label, files in sets:
+        if sorted(required) != sorted(files):
+            raise RuntimeError("required-references.txt and reference-fingerprints.json disagree")
+    for label, files in sets:
+        if matches(directory, files):
+            print(f"verified {len(required)} private references: {label}", file=sys.stderr)
+            print(directory)
+            return 0
+    raise RuntimeError(
+        "private reference set mismatch: " + str(directory) +
+        " matches no pinned runtime (" + "; ".join(label for label, _ in sets) + ")")
+
+
+def matches(directory, files) -> bool:
+    for name, digest in files.items():
         path = directory / name
         if not path.is_file():
-            raise FileNotFoundError(f"missing private reference: {path}")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest != expected[name]:
-            raise RuntimeError(f"private reference hash mismatch: {name}")
-    print(f"verified {len(required)} private references: {data['runtime_label']}", file=sys.stderr)
-    print(directory)
-    return 0
+            return False
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            return False
+    return True
 
 
 if __name__ == "__main__":

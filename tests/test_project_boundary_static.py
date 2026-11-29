@@ -393,7 +393,9 @@ class ProjectBoundaryTests(unittest.TestCase):
         self.assertIn("RuntimeContext.Plugin.StorageActionShortcut.Value.Modifiers", hint)
         self.assertIn('keys.Add("Click")', hint)
         self.assertIn('case KeyCode.LeftAlt: return "Left Alt"', hint)
-        self.assertIn("owner.m_buildMenuHintsKB", hint)
+        self.assertIn('AccessTools.Field(typeof(KeyHints), "m_buildMenuHintsKB")', hint)
+        self.assertIn('AccessTools.Field(typeof(KeyHints), "m_buildUIHints")', hint)
+        self.assertNotIn("owner.m_buildMenuHintsKB", hint)
         self.assertNotIn("m_buildMenuHintsGP", hint)
         self.assertIn("ZInput.IsGamepadActive()", hint)
         self.assertIn("if (_hint != null) _hint.SetActive(false);", hint)
@@ -406,10 +408,15 @@ class ProjectBoundaryTests(unittest.TestCase):
         self.assertGreaterEqual(runtime.count("QuickGrabMaterialsBuildHint.Detach"), 3)
         self.assertIn('RequireStaticMethod(failures, typeof(ZInput), "IsGamepadActive")', gate)
         self.assertIn('RequireMethod(failures, typeof(Localization), "RemoveTextFromCache", typeof(UnityEngine.UI.Text))', gate)
-        self.assertIn('RequireField(failures, typeof(KeyHints), "m_buildMenuHintsKB")', gate)
+        self.assertIn('RequireAnyField(failures, typeof(KeyHints), "m_buildMenuHintsKB", "m_buildUIHints")', gate)
         self.assertIn('(\"KeyHints\", \"Update\", Array.Empty<string>())', compatibility)
-        self.assertIn('(\"KeyHints\", \"m_buildMenuHintsKB\")', compatibility)
+        self.assertIn('contract.FieldAny(\"KeyHints\"', compatibility)
+        self.assertIn('(\"m_buildMenuHintsKB\", \"UnityEngine.GameObject[]\")', compatibility)
+        self.assertIn('(\"m_buildUIHints\", \"UnityEngine.GameObject\")', compatibility)
+        self.assertIn('contract.HasField(\"KeyHints\", \"m_buildUIHints\")', compatibility)
         self.assertIn('\"KeyHints\", \"UpdateHints\", Array.Empty<string>(), \"KeyHints\", \"m_buildMenuHintsKB\"', compatibility)
+        self.assertIn('\"KeyHints\", \"UpdateHints\", Array.Empty<string>(), \"KeyHints\", \"m_buildUIHints\"', compatibility)
+        self.assertIn('\"KeyHints\", \"DisableAllExcept\", \"System.Void\", new[] { \"UnityEngine.GameObject\" }', compatibility)
 
     def test_quick_grab_materials_is_storage_only_largest_stock_first_and_exact_per_click(self):
         action = (PLUGIN_DIR / "QuickGrabMaterialsAction.cs").read_text(encoding="utf-8")
@@ -704,7 +711,7 @@ class ProjectBoundaryTests(unittest.TestCase):
         self.assertLess(action.index("TransferExecutor.Execute"),
                         action.index("OwnershipLeaseManager.ReleaseBatch", action.index("TransferExecutor.Execute")))
 
-    def test_enabled_chest_sorts_on_open_and_close_without_sorting_player_on_close(self):
+    def test_enabled_chest_sorts_on_close_only_without_sorting_player_on_close(self):
         integration = (PLUGIN_DIR / "InventoryIntegration.cs").read_text(encoding="utf-8")
         hide_patch = integration[integration.index("internal static class InventoryGuiHidePatch"):]
         self.assertIn("private static void Prefix()", hide_patch)
@@ -727,12 +734,14 @@ class ProjectBoundaryTests(unittest.TestCase):
         self.assertIn("finally", close_body)
         self.assertIn("UnbindChestToggle();", integration[integration.index("internal static void OnInventoryHidden()"):
                                                          integration.index("private static void HideProtectionOverlays")])
-        open_start = integration.index("internal static void SortOpenedInventories(Container container)")
+        open_start = integration.index("internal static void SortPlayerInventoryOnOpen()")
         open_end = close_start
         open_body = integration[open_start:open_end]
-        self.assertIn("ChestSortPreferences.TryGet(container", open_body)
-        self.assertIn("chestAutoSortEnabled", open_body)
-        self.assertIn("SortExecutor.Sort(container.GetInventory(), false, null, null", open_body)
+        self.assertIn("SortExecutor.Sort(player.GetInventory(), true, player, protection", open_body)
+        self.assertNotIn("SortExecutor.Sort(container.GetInventory()", open_body)
+        self.assertNotIn("ChestSortPreferences.TryGet(container", open_body)
+        self.assertNotIn("chestAutoSortEnabled", open_body)
+        self.assertNotIn("GravestoneGuard", open_body)
 
     def test_explicit_target_and_ordinary_base_are_inspected_before_budget_can_stop_search(self):
         discovery = (PLUGIN_DIR / "ContainerDiscovery.cs").read_text(encoding="utf-8")

@@ -114,6 +114,19 @@ namespace Stackmaster
                          (matches.Length == 0 ? " missing" : " ambiguous (" + matches.Length + " exact matches)"));
         }
 
+        internal static void RequireAnyField(
+            ICollection<string> failures,
+            Type type,
+            params string[] names)
+        {
+            foreach (var name in names)
+            {
+                if (type.GetFields(AllMembers).Any(field => field.Name == name)) return;
+            }
+
+            failures.Add(type.Name + " requires one of " + string.Join(" / ", names) + " (none present)");
+        }
+
         internal static void RequireProperty(ICollection<string> failures, Type type, string name)
         {
             var matches = type.GetProperties(AllMembers).Where(property => property.Name == name).ToArray();
