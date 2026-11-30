@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.5
+
+Player gravestones are never sorted or used as storage, chests sort on close only, and Valheim 1.0.31 compatibility. Joe live-tested this release on Valheim 1.0.31 and uploaded it.
+
+- Player gravestones are never sorted: opening your own tombstone leaves its contents exactly as you died with them — no auto-sort on open or close, no post-deposit sort, and no auto-sort toggle on the gravestone itself.
+- Gravestones are never used as storage: Quick Stack never deposits into a tombstone, tombstone stock is never counted for building or crafting, and opening one never records it as a remembered destination.
+- Chests now sort on close only, not on open, so there is time to uncheck the per-chest Auto-sort toggle for chests that should stay unsorted. The player inventory still sorts on open.
+- Works on Valheim 1.0.31 as well as 1.0.21: Iron Gate replaced the build-menu hint arrays with a single hint group, and the mod's startup check and Quick Grab build-menu hint now accept either shape.
+
 ## 1.4.4
 
 Fuel Quick Grab, connected-home crafting-station coverage, more reliable distant chest-backed actions, and a supported resource-distance limit for connected Workbench homes.

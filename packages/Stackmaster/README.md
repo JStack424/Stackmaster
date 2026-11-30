@@ -40,7 +40,7 @@ Stackmaster removes repetitive container management without adding free resource
 
 | Control | Behavior |
 | --- | --- |
-| Open or close a vanilla chest | Sort that chest when its **Auto-sort chest** setting is enabled. |
+| Close a vanilla chest | Sort that chest when its **Auto-sort chest** setting is enabled. |
 | `Left Alt + E` while targeting a vanilla container | Run **Quick Stack**: deposit matching items and replenish protected targets. |
 | `Left Alt + E` while a vanilla chest is open | Run **Quick Stack** using that chest as the target without closing it. |
 | `Left Alt + E` while targeting a supported fuel-consuming piece | Pull one prioritized fuel type from eligible chests in the same connected workbench home, up to one full carried stack. The press does not operate or load the piece. |
@@ -58,7 +58,7 @@ The modifier follows the configured **Quick Stack** shortcut, which uses `Left A
 - **Inventory sorting**
   - Sorts movable backpack slots alphabetically when the inventory opens; the quick bar, equipped items, and protected stacks stay fixed.
   - Adds an **Auto-sort chest** checkbox to supported vanilla chests and remembers each choice locally per player, world, and chest.
-  - Sorts enabled chests on open, close, and once after a successful Quick Stack deposit.
+  - Sorts enabled chests on close, and once after a successful Quick Stack deposit.
   - Keeps protected quantities and reservation-backed materials at the front of the movable region without changing fixed slots.
   - Clears protection only after the whole tracked stack is manually transferred or dropped; partial moves preserve the remainder.
 - **One consistent home and storage scope**
